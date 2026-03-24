@@ -488,13 +488,15 @@ import { BridgeConfig } from './config.js';
 
 export class MessagePoller {
   private history: HistoryManager;
-  private processing = new Set<string>(); // 防止重复处理
+  private processing = new Set<string>();
+  private config: BridgeConfig;
 
   constructor(
     private api: WeixinApiClient,
     private sender: MessageSender,
     config: BridgeConfig
   ) {
+    this.config = config;
     this.history = new HistoryManager(config.maxHistoryMessages);
   }
 
@@ -534,7 +536,7 @@ export class MessagePoller {
         : `User: ${text}`;
 
       // 调用 Claude Code
-      const result = await execClaude(config, fullPrompt);
+      const result = await execClaude(this.config, fullPrompt);
 
       let response: string;
       if (result.exitCode !== 0) {
@@ -571,7 +573,7 @@ git commit -m "feat: add message poller with history and deduplication"
 
 **Files:**
 - Create: `claude-weixin-bridge/src/index.ts`
-- Create: `claude-weixin-bridge/tests/.test.ts` (4 test files)
+- Create: `claude-weixin-bridge/tests/*.test.ts` (4 test files)
 
 - [ ] **Step 1: 创建 src/index.ts**
 
