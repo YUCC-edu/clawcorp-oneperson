@@ -330,7 +330,7 @@ export class WeixinApiClient {
       const success = await this.sendMessage(toUserId, contextToken, text);
       if (success) return true;
       console.warn(`Send attempt ${i + 1} failed, retrying...`);
-      await new Promise((r) => setTimeout(r, (i + 1) * 2000));
+      await new Promise((r) => setTimeout(r, Math.pow(2, i + 1) * 1000));
     }
     console.error(`Failed to send message after ${retries} attempts`);
     return false;
@@ -534,10 +534,7 @@ export class MessagePoller {
         : `User: ${text}`;
 
       // 调用 Claude Code
-      const result = await execClaude(
-        { claudeCommand: 'claude', claudeArgs: ['--no-input'], weixinApiUrl: '', weixinToken: '', maxHistoryMessages: 10, pollIntervalMs: 0 },
-        fullPrompt
-      );
+      const result = await execClaude(config, fullPrompt);
 
       let response: string;
       if (result.exitCode !== 0) {
@@ -564,7 +561,7 @@ export class MessagePoller {
 - [ ] **Step 2: 提交**
 
 ```bash
-git add claaude-weixin-bridge/src/poller.ts
+git add claude-weixin-bridge/src/poller.ts
 git commit -m "feat: add message poller with history and deduplication"
 ```
 
