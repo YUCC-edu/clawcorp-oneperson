@@ -55,7 +55,8 @@ claude-weixin-bridge/
 
 **接收消息（轮询 openclaw-weixin）：**
 ```
-GET /getupdates
+POST /getupdates
+→ body: { "get_updates_buf": "<上次游标>" }
 → 返回新消息列表
 → 过滤出需要处理的微信消息
 → 提取: message_id, from_user_id, text, context_token
@@ -100,10 +101,12 @@ const result = await execClaude(['--prompt', userMessage]);
 ### 5. 微信消息解析
 
 从 `WeixinMessage` 中提取：
-- `message_id` — 用于上下文关联
+- `message_id` — 用于日志记录和去重
 - `from_user_id` — 发送者 ID，响应时需回传
 - `item_list[].text_item.text` — 用户发送的文本内容
-- `context_token` — 会话上下文令牌
+- `context_token` — openclaw-weixin 内部路由令牌，响应时回传
+
+> **注意**：`context_token` 由 openclaw-weixin 管理，用于消息路由。Bridge 维护自己的对话历史（见下文），不依赖 `context_token` 获取历史记录。
 
 ### 6. Claude Code 调用策略
 
@@ -112,10 +115,20 @@ const result = await execClaude(['--prompt', userMessage]);
 - 通过 `--prompt` 或 stdin 传入用户消息
 - 捕获 stdout 作为回复内容
 
+**Claude Code CLI 调用示例**：
+```typescript
+// 非交互模式，禁止终端输入
+const result = await execClaude([
+  '--no-input',
+  '--prompt', userMessage
+]);
+```
+
 **上下文传递**：
-- Bridge 维护对话历史
+- Bridge 维护对话历史（内存或文件）
 - 新消息时，将历史作为上下文一并传入 Claude Code
 - 通过 `MAX_HISTORY_MESSAGES` 配置历史消息条数
+- `context_token` 仅用于消息路由，Bridge 不依赖它获取历史
 
 ---
 
@@ -167,6 +180,7 @@ ngrok http 3000
 | `POLL_INTERVAL_MS` | 1000 | 轮询间隔（毫秒） |
 | `MAX_HISTORY_MESSAGES` | 10 | 传递给 Claude 的历史消息条数 |
 | `CLAUDE_COMMAND` | claude | Claude Code CLI 命令 |
+| `CLAUDE_ARGS` | --no-input | Claude Code 固定参数（非交互模式） |
 
 ---
 
