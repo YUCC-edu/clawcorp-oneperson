@@ -85,9 +85,11 @@ notification-agent/
 目录: /path/to/project
 耗时: 12.5 秒
 状态: 成功
-摘要: [输出前3行]
+摘要: [输出前3行作为预览]
 时间: 2026-03-24 12:00:00
 ```
+
+> 摘要显示前 3 行作为预览，完整输出（最多 `MAX_DISPLAY_LINES` 行）可通过本地日志查看。
 
 ### 3. openclaw-weixin API 集成
 
@@ -95,10 +97,10 @@ notification-agent/
 
 **调用方式**：
 - Agent 调用本机运行的 openclaw-weixin 网关 API
-- 默认网关地址：`http://localhost:3000`（需确认）
+- 网关地址通过 `WEIXIN_API_URL` 环境变量配置，默认 `http://localhost:3000`
 
 **认证**：
-- 使用已有的登录 token
+- 使用已有的登录 token（通过 `WEIXIN_TOKEN` 环境变量配置）
 - 通过 Authorization header 传递 Bearer token
 
 ---
@@ -132,7 +134,10 @@ npm start
 ```
 
 **4. 配置 Claude Code Hook**
-在 Claude Code 设置中配置 hook 脚本路径指向 `hook.js`
+通过环境变量配置 hook：
+```bash
+export CLAUDE_CODE_HOOKS="/path/to/hook.js"
+```
 
 **5. 配置 ngrok**（如需公网访问）
 ```bash
@@ -149,7 +154,7 @@ ngrok http 3001
 | Agent 宕机 | 消息暂存本地文件，重启后重发 |
 | ngrok 断连 | 自动重连（ngrok 内置） |
 | 微信 API 失败 | 重试 3 次，间隔 2s/4s/8s，之后记录日志 |
-| 命令输出过大 | 截取前 500 行，完整内容存入本地文件 |
+| 命令输出过大 | 截取前 `MAX_STORAGE_LINES` 行，完整内容存入本地日志文件 |
 
 ---
 
@@ -160,7 +165,8 @@ ngrok http 3001
 | `AGENT_PORT` | 3001 | 通知 Agent HTTP 端口 |
 | `WEIXIN_API_URL` | http://localhost:3000 | openclaw-weixin 网关地址 |
 | `WEIXIN_TOKEN` | - | 登录认证 token |
-| `MAX_OUTPUT_LINES` | 500 | 截取输出行数 |
+| `MAX_DISPLAY_LINES` | 3 | 微信消息中摘要显示的行数 |
+| `MAX_STORAGE_LINES` | 500 | 完整输出截断行数（超出的存入本地日志） |
 | `MAX_RETRY` | 3 | 失败重试次数 |
 
 ---
